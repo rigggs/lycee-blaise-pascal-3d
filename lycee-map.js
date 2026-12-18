@@ -1685,6 +1685,15 @@
     //  Végétation et mobilier
     // ------------------------------------------------------------------
     const trees = [];
+    function nearestBuilding(x, y) {   // angle du mur de bâtiment le plus proche (pour orienter un objet)
+      let best = null;
+      for (const b of D.buildings) for (let i = 0; i < b.p.length; i++) {
+        const A = b.p[i], Bq = b.p[(i + 1) % b.p.length], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]); if (L < 0.5) continue;
+        const t = Math.max(0, Math.min(L, (x - A[0]) * (Bq[0] - A[0]) / L + (y - A[1]) * (Bq[1] - A[1]) / L)), d = Math.hypot(A[0] + (Bq[0] - A[0]) * t / L - x, A[1] + (Bq[1] - A[1]) * t / L - y);
+        if (!best || d < best.d) best = { d, ang: Math.atan2(Bq[1] - A[1], Bq[0] - A[0]), b };
+      }
+      return best;
+    }
     function distBuildings(x, y) {
       let best = Infinity;
       for (const s of colliders.polys) {
@@ -1923,6 +1932,50 @@
       // conteneurs de tri près du parking du lycée
       { const pk = D.parkings.find(q => q.n === 'Parking Lycée Blaise Pascal'); if (pk) { const bb = bboxOf(pk.p); let x = bb[2] - 3, y = bb[3] - 1; for (let tries = 0; tries < 40 && (!pip(x, y, pk.p) || distPoly(x, y, pk.p) < 1); tries++) { x -= 1.5; y -= 0.6; }
         ['#3f8f5a', '#ffd23f', '#5b8bd9'].forEach((c, k) => { const xx = x - k * 1.7; prop(c, GEO.box, xx, y, 0.85, 1.4, 1.7, 1.4, 0, 0.04); prop('#2b1d4f', GEO.cyl, xx, y, 1.75, 0.18, 0.06, 0.18, 0, 0); colliders.circles.push({ x: xx, y, r: 0.8 }); }); } }
+      // --- cour : bordures en relief, massifs d'arbustes et de fleurs, pieds d'arbres, regards, grilles ---
+      const flowers = ['#ff5fa2', '#ffd23f', '#ffffff', '#c3a6ff', '#ff8a5b'];
+      for (const l of D.lawns) {
+        let cx = 0, cy = 0; l.forEach(q => { cx += q[0]; cy += q[1]; }); cx /= l.length; cy /= l.length;
+        if (!pip(cx, cy, D.school)) continue;
+        for (let i = 0; i < l.length; i++) {
+          const A = l[i], Bq = l[(i + 1) % l.length], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]); if (L < 0.4) continue;
+          prop('#e7e2ee', GEO.box, (A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2, 0.08, L + 0.18, 0.16, 0.2, Math.atan2(Bq[1] - A[1], Bq[0] - A[0]), 0.02);   // bordure béton
+          let nx = -(Bq[1] - A[1]) / L, ny = (Bq[0] - A[0]) / L; if (!pip((A[0] + Bq[0]) / 2 + nx * 0.6, (A[1] + Bq[1]) / 2 + ny * 0.6, l)) { nx = -nx; ny = -ny; }
+          for (let t = 1.5; t < L - 1.2; t += 3.2) {   // massifs le long du bord, côté pelouse
+            const x = A[0] + (Bq[0] - A[0]) * t / L + nx * 1.1, y = A[1] + (Bq[1] - A[1]) * t / L + ny * 1.1, r = ra();
+            if (!pip(x, y, l) || distPoly(x, y, l) < 0.7 || trees.some(tr => Math.hypot(tr.x - x, tr.y - y) < (tr.fr || 2) * 0.6 + 0.8)) continue;
+            if (r < 0.32) { for (let k = 0; k < 3; k++) { const s2 = 0.45 + ra() * 0.35; prop(['#4f9a3f', '#5fb04a', '#3f8a3a'][k], GEO.sph, x + (ra() - 0.5) * 1.2, y + (ra() - 0.5) * 1.2, s2 * 0.75, s2, s2 * 0.8, s2, ra() * 3, 0.03); } }
+            else if (r < 0.5) { for (let k = 0; k < 9; k++) prop(flowers[Math.floor(ra() * flowers.length)], GEO.sph, x + (ra() - 0.5) * 1.6, y + (ra() - 0.5) * 1.0, 0.28, 0.13, 0.13, 0.13, 0, 0); prop('#5fb04a', GEO.sph, x, y, 0.15, 0.9, 0.18, 0.6, 0, 0); }
+          }
+        }
+      }
+      for (const tr of trees) {   // arbre sur l'enrobé de la cour : grille de pied d'arbre + cadre
+        if (!pip(tr.x, tr.y, D.school) || D.lawns.some(l => pip(tr.x, tr.y, l)) || distBuildings(tr.x, tr.y) < 1.5) continue;
+        prop('#5b5872', GEO.box, tr.x, tr.y, 0.045, 1.8, 0.03, 1.8, 0, 0); prop('#e7e2ee', GEO.box, tr.x, tr.y, 0.06, 2.0, 0.06, 2.0, 0, 0.02);
+        for (let k = -2; k <= 2; k++) prop('#3c3f57', GEO.box, tr.x + k * 0.32, tr.y, 0.065, 0.05, 0.02, 1.7, 0, 0);
+      }
+      for (const [x, y] of spot(12, 14, 2)) prop('#6e6b86', GEO.cyl, x, y, 0.04, 0.34, 0.02, 0.34, 0, 0.01);   // regards ronds
+      for (const [x, y] of spot(10, 10, 1.2, (x, y) => distBuildings(x, y) < 3)) { const b = nearestBuilding(x, y); const ang = b ? b.ang : 0; prop('#4a4760', GEO.box, x, y, 0.04, 1.0, 0.02, 0.35, ang, 0.01); for (let k = -4; k <= 4; k++) { const [ox, oy] = R2(ang)(k * 0.11, 0); prop('#2b1d4f', GEO.box, x + ox, y + oy, 0.05, 0.03, 0.01, 0.3, ang, 0); } }   // grilles d'évacuation
+      // enseignes au-dessus des entrées
+      {
+        const LABEL = { band: 'BÂTIMENT A', ouest: 'BÂTIMENT OUEST', informatique: 'BÂTIMENT INFORMATIQUE', ateliers: 'ATELIERS', pavillon: 'RÉFECTOIRE' };
+        const done = [];
+        for (const kind of Object.keys(LABEL)) {
+          const b = D.buildings.find(q => q.kind === kind), cfg = INT[kind]; if (!b || !cfg || !cfg._doors) continue;
+          const shell = b.in || b.p, tex = textTex([LABEL[kind]], 1024, 150, '#2b1d4f', '#ffffff', '#ffd23f', LABEL[kind].length > 14 ? 72 : 92);
+          for (const d of cfg._doors) {
+            let best = null;
+            for (let i = 0; i < shell.length; i++) { const A = shell[i], Bq = shell[(i + 1) % shell.length], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]); if (L < 0.5) continue; const t = Math.max(0, Math.min(L, (d[0] - A[0]) * (Bq[0] - A[0]) / L + (d[1] - A[1]) * (Bq[1] - A[1]) / L)), px = A[0] + (Bq[0] - A[0]) * t / L, py = A[1] + (Bq[1] - A[1]) * t / L, dd = Math.hypot(px - d[0], py - d[1]); if (!best || dd < best.dd) best = { dd, ux: (Bq[0] - A[0]) / L, uy: (Bq[1] - A[1]) / L, px, py }; }
+            if (!best || best.dd > 1.5) continue;
+            let nx = -best.uy, ny = best.ux; if (pip(best.px + nx * 0.6, best.py + ny * 0.6, shell)) { nx = -nx; ny = -ny; }
+            const ox = best.px + nx * 0.6, oy = best.py + ny * 0.6;
+            if (D.buildings.some(q => q !== b && q.kind !== 'preau' && pip(ox, oy, q.p))) continue;   // porte intérieure (vers un autre bâtiment)
+            if (done.some(([x, y]) => Math.hypot(x - ox, y - oy) < 6)) continue; done.push([ox, oy]);
+            const w = Math.min(4.2, 0.6 + LABEL[kind].length * 0.2), h = b.in ? RDC - 0.45 : Math.min(b.h - 0.5, 3.1);
+            const sg = sign2(tex, w, w * 150 / 1024); sg.position.set(best.px + nx * 0.12, h, -(best.py + ny * 0.12)); sg.rotation.y = Math.atan2(best.uy, best.ux); group.add(sg);
+          }
+        }
+      }
       for (const it of PR.values()) { const m = instances(it.geo, null, it.list, it.line); if (m) { m.castShadow = opts.shadows; m.receiveShadow = false; } }
     }
     // abribus avec le nom de l'arrêt

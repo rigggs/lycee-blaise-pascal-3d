@@ -89,6 +89,8 @@ Pour modifier la carte, le plus simple est d'éditer `lycee.json` : déplacer un
 - **Parkings** : le parking du lycée, le parking Saint-Joseph et le **parking du personnel** entre le bâtiment ouest et la rue du Pont-Rouge (voitures visibles sur la vue aérienne). Places marquées et voitures garées.
 - **Vélos et deux-roues** : vélos dans l'abri près du portail nord, second abri à vélos et parc à scooters près de l'entrée principale.
 - **Mobilier de cour**, placé automatiquement dans les espaces libres (hors pelouses, arbres, parkings, portails) : bancs, poubelles, tables de pique-nique, tables de ping-pong en béton, jardinières fleuries, fontaine à eau, panneaux « point de rassemblement », panneaux d'affichage, lampadaires.
+- **Détails de la cour** : bordures de pelouse en béton en relief, massifs d'arbustes et de fleurs le long des bords des pelouses, grilles au pied des arbres plantés dans l'enrobé, regards ronds et grilles d'évacuation le long des façades.
+- **Enseignes au-dessus des entrées** (« BÂTIMENT A », « BÂTIMENT OUEST », « BÂTIMENT INFORMATIQUE », « ATELIERS », « RÉFECTOIRE »), placées automatiquement sur les portes extérieures de chaque bâtiment.
 - **Haies basses** le long de la grille, côté intérieur (pas devant les portails ni contre les bâtiments).
 - **Côté rue** : potelets devant l'entrée principale, panneaux « attention école », conteneurs de tri au parking.
 Ces objets sont instanciés (quelques appels de dessin pour des centaines d'objets) et ont des collisions simples. Leur position est tirée au hasard avec une graine fixe : elle est la même à chaque chargement.
