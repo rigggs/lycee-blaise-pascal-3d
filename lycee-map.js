@@ -1119,18 +1119,56 @@
       flat(poly, matCeil, pavB.h - 0.05);
       const ok = (x, y, m) => pip(x, y, poly) && distPoly(x, y, poly) > (m || 0.8);
       const U = (u, v) => [u * R0.c - v * R0.s, u * R0.s + v * R0.c];
-      // ligne de self le long du grand côté
-      const lineV = R0.v0 + 2.2;
-      for (let u = R0.u0 + 3; u < R0.u0 + 17; u += 1.6) {
-        const [x, y] = U(u, lineV); if (!ok(x, y, 0.6)) continue;
-        item('#c8ccd8', GEO.box, x, 0.45, y, 1.6, 0.9, 0.8, ang, 0.03); item('#9fc4e0', GEO.box, x, 1.25, y, 1.5, 0.5, 0.05, ang, 0);
-        item(C.grey, GEO.box, ...(() => { const [a, b] = U(u, lineV + 0.6); return [a, 0.88, b]; })(), 1.6, 0.04, 0.4, ang, 0);   // rail à plateaux
+      // Plan du self (repère du rectangle minimal : u vers le nord-nord-est, v vers l'ouest, côté bâtiment ouest).
+      // Valeurs par défaut pour ce bâtiment ; surchargeables par interiors.pavillon.self.
+      const SF = Object.assign({ kv: 58, ku0: -59.8, ku1: -40, lineU: [-53.5, -40.5], qu: -33.5, retU: [-56.4, -54.2], vMax: 70 }, pavCfg.self || {});
+      const P2 = (u, v) => U(u, v), put = (col, u, v, y, sx, sy, sz, rot, line, geo) => { const [x, yy] = U(u, v); item(col, geo || GEO.box, x, y, yy, sx, sy, sz, ang + (rot || 0), line === undefined ? 0.03 : line); };
+      const signAt = (txt, u, v, y, w, rot, bg, fg) => { const [x, yy] = U(u, v), t = textTex([txt], 768, 150, bg || '#ff5fa2', fg || '#ffffff', '#2b1d4f', txt.length > 12 ? 70 : 100), sg = sign2(t, w, w * 150 / 768); sg.position.set(x, y, -yy); sg.rotation.y = ang + (rot || 0); group.add(sg); };
+      // cuisine : comptoir bas + vitre anti-postillons, mur haut ; mur nord plein ; on la voit au-dessus du comptoir
+      const kA = P2(SF.ku0, SF.kv), kB = P2(SF.ku1, SF.kv), kC = P2(SF.ku1, SF.vMax + 2);
+      wallSeg(kA, kB, 0, 1.0); wallSeg(kA, kB, 2.25, pavB.h - 2.3); wallSeg(kB, kC, 0, pavB.h - 0.1);
+      for (let u = SF.ku0 + 0.6; u < SF.ku1; u += 1.6) put('#bfe4f7', u, SF.kv - 0.05, 1.3, 1.5, 0.55, 0.03, 0, 0);
+      // ligne de self : vitrines (entrées, plats chauds, desserts) et rail à plateaux, côté salle
+      const dishes = ['#7cc75a', '#ffb347', '#e8473b', '#ffd23f', '#ff8fb8', '#c98f5f'];
+      for (let u = SF.lineU[1] - 0.8, j = 0; u > SF.lineU[0]; u -= 1.6, j++) {
+        put('#c8ccd8', u, SF.kv - 0.45, 0.45, 1.6, 0.9, 0.8); put('#e9ecf2', u, SF.kv - 0.45, 0.92, 1.6, 0.04, 0.82, 0, 0);
+        put(C.grey, u, SF.kv - 1.0, 0.88, 1.6, 0.04, 0.35, 0, 0);   // rail
+        put('#9fc4e0', u, SF.kv - 0.3, 1.35, 1.5, 0.04, 0.5, 0, 0);   // vitrine
+        for (let q = 0; q < 3; q++) put(dishes[(j * 3 + q) % dishes.length], u - 0.5 + q * 0.5, SF.kv - 0.45, 1.0, 0.28, 0.08, 0.2, 0, 0.01);
       }
-      { const [x, y] = U(R0.u0 + 10, R0.v0 + 0.5); if (ok(x, y, 0.2)) { const sT = textTex(['SELF'], 512, 160, '#ff5fa2', '#ffffff', '#2b1d4f', 110); const s = sign2(sT, 2.4, 0.75); s.position.set(x, 3.0, -y); s.rotation.y = ang; group.add(s); } }
-      // tables de 6
+      put('#c8ccd8', SF.lineU[1] + 0.6, SF.kv - 0.6, 0.55, 0.9, 1.1, 0.6); for (let q = 0; q < 8; q++) put('#5b8bd9', SF.lineU[1] + 0.6, SF.kv - 0.6, 1.12 + q * 0.035, 0.6, 0.03, 0.42, 0, 0);   // pile de plateaux
+      put('#3c3f57', SF.lineU[0] - 0.2, SF.kv - 0.55, 0.55, 0.8, 1.1, 0.6); put(C.screen, SF.lineU[0] - 0.2, SF.kv - 0.85, 1.25, 0.3, 0.25, 0.04, 0, 0);   // borne de badge
+      signAt('SELF', (SF.lineU[0] + SF.lineU[1]) / 2, SF.kv - 0.12, 2.75, 3.2);
+      signAt('CUISINE', (SF.ku0 + SF.ku1) / 2 + 6, SF.kv - 0.12, 3.6, 2.6, 0, '#ffd23f', '#2b1d4f');
+      // retour plateaux : tapis roulant qui passe sous une ouverture vers la plonge
+      put('#c8ccd8', (SF.retU[0] + SF.retU[1]) / 2, SF.kv - 0.4, 0.45, SF.retU[1] - SF.retU[0], 0.9, 0.8); put(C.dark, (SF.retU[0] + SF.retU[1]) / 2, SF.kv - 0.4, 0.92, SF.retU[1] - SF.retU[0], 0.04, 0.7, 0, 0);
+      for (let q = 0; q < 3; q++) put('#5b8bd9', SF.retU[0] + 0.4 + q * 0.75, SF.kv - 0.4, 0.97, 0.55, 0.03, 0.4, 0, 0);
+      signAt('RETOUR PLATEAUX', (SF.retU[0] + SF.retU[1]) / 2, SF.kv - 0.12, 2.0, 2.2, 0, '#5b8bd9');
+      for (const u of [SF.retU[0] + 0.3, SF.retU[1] + 0.6]) { put('#5fa35a', u, SF.kv - 1.3, 0.45, 0.5, 0.9, 0.5, 0, 0.02, GEO.cyl); }   // poubelles de tri
+      // équipement de la cuisine (on ne peut pas y entrer)
+      const kv0 = SF.kv + 0.8, kv1 = SF.vMax - 0.6;
+      for (let u = SF.ku0 + 1.5; u < SF.ku1 - 1; u += 2.2) { put('#d7dbe5', u, kv1, 0.45, 2.0, 0.9, 0.7); put('#3c3f57', u, kv1 + 0.1, 1.6, 1.8, 0.9, 0.4); }   // fourneaux et hottes
+      for (let u = SF.ku0 + 3; u < SF.ku1 - 3; u += 4.5) { put('#e9ecf2', u, (kv0 + kv1) / 2, 0.45, 3.2, 0.9, 1.2); put('#c8ccd8', u, (kv0 + kv1) / 2, 1.05, 0.7, 0.4, 0.7, 0, 0.02, GEO.cyl); }   // plans de travail, marmites
+      put('#e9ecf2', SF.ku0 + 1.5, kv0 + 1.5, 1.1, 2.4, 2.2, 1.2); put(C.dark, SF.ku0 + 1.5, kv0 + 1.5, 1.5, 0.04, 0.3, 0.2, 0, 0);   // lave-vaisselle à tunnel
+      put('#f4f6fa', SF.ku1 - 1.2, kv1 - 0.4, 1.1, 2.0, 2.2, 1.4); put(C.grey, SF.ku1 - 2.0, kv1 - 0.4, 1.1, 0.06, 0.7, 0.08, 0, 0);   // chambre froide
+      // entrée et file d'attente : barrières, îlot à salades, fontaine
+      for (let v = SF.kv + 1.6; v < SF.vMax - 1.5; v += 2.4) { put(C.grey, SF.qu - 2.6, v, 0.5, 3.2, 0.05, 0.05, Math.PI / 2, 0); for (const du of [-1.6, 1.6]) put(C.grey, SF.qu - 2.6, v + du, 0.5, 0.06, 1.0, 0.06, 0, 0, GEO.cyl); }
+      put('#c8ccd8', SF.ku1 + 2.6, SF.kv - 3.4, 0.45, 2.6, 0.9, 1.1); put('#9fc4e0', SF.ku1 + 2.6, SF.kv - 3.4, 1.3, 2.4, 0.04, 0.6, 0, 0);
+      for (let q = 0; q < 4; q++) put(['#7cc75a', '#e8473b', '#ffd23f', '#ff8fb8'][q], SF.ku1 + 1.6 + q * 0.65, SF.kv - 3.4, 0.96, 0.5, 0.1, 0.4, 0, 0.01);
+      { const [x, yy] = U(SF.ku1 + 2.6, SF.kv - 3.4); colliders.circles.push({ x, y: yy, r: 1.2 }); }
+      put('#9fd0f0', SF.qu + 0.6, SF.vMax - 1.0, 0.55, 0.5, 1.1, 0.5); put(C.white, SF.qu + 0.6, SF.vMax - 1.0, 1.15, 0.55, 0.1, 0.55, 0, 0);   // fontaine à eau
+      signAt('ENTRÉE', SF.qu, SF.vMax - 0.2, 2.6, 1.8, Math.PI / 2, '#7cc75a');
+      // zones (la plus précise d'abord)
+      const rect = (u0, u1, v0, v1) => [P2(u0, v0), P2(u1, v0), P2(u1, v1), P2(u0, v1)];
+      intRooms.push({ poly: rect(SF.ku0, SF.ku1, SF.kv, SF.vMax + 2), n: 'Cuisine' });
+      intRooms.push({ poly: rect(SF.retU[0] - 0.5, SF.retU[1] + 0.8, SF.kv - 3, SF.kv), n: 'Retour plateaux' });
+      intRooms.push({ poly: rect(SF.lineU[0] - 0.5, SF.lineU[1] + 1.5, SF.kv - 3, SF.kv), n: 'Ligne de self' });
+      intRooms.push({ poly: rect(SF.ku1, SF.qu + 3, SF.kv - 1, SF.vMax + 2), n: 'Entrée du self (file d\u2019attente)' });
+      // tables de 6, hors cuisine, ligne et file d'attente
       let k = 0;
-      for (let u = R0.u0 + 2.5; u < R0.u1 - 1.5; u += 3.0) for (let v = R0.v0 + 5.5; v < R0.v1 - 1.5; v += 2.6) {
+      for (let u = R0.u0 + 2.5; u < R0.u1 - 1.5; u += 3.0) for (let v = R0.v0 + 2.6; v < SF.kv - 4.8; v += 2.6) {
         const [x, y] = U(u, v); if (!ok(x, y, 1.4)) continue;
+        if (u > SF.ku1 - 1 && v > SF.kv - 6) continue;   // près de l'îlot à salades
         item(C.white, GEO.box, x, 0.74, y, 0.85, 0.05, 1.9, ang, 0.03); item(C.grey, GEO.box, x, 0.37, y, 0.1, 0.72, 1.6, ang, 0);
         for (const dv of [-0.6, 0, 0.6]) for (const du of [-0.62, 0.62]) { const p = [x + ux * du + nx * dv, y + uy * du + ny * dv]; item(chairCols[(k++) % 4], GEO.box, p[0], 0.46, p[1], 0.42, 0.05, 0.42, ang, 0.03); }
       }

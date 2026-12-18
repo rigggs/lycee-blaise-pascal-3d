@@ -113,7 +113,13 @@ On peut entrer dans cinq bâtiments :
   - **L'escalier est à droite de l'entrée** (en entrant par la porte côté cour) : un escalier droit le long du mur nord, avec un garde-corps à l'étage.
   - À l'étage : **un couloir et 4 salles informatiques** (rangées de postes, tableau, bureau du prof, baie réseau), plus des toilettes.
 - **Les ateliers** (salles techno avec des machines ; portes côté cour, côté rue du Logelbach, côté est, et vers le bout du bâtiment A). Un grand hall de 6,5 m de haut avec des zones marquées en jaune au sol : usinage, électrotechnique, robotique, maintenance, salle de projet STI2D, fablab, magasin et réserve.
-- **Le réfectoire (self)**, le bâtiment au toit végétalisé. Il a trois portes, une ligne de self et des tables de 6.
+- **Le réfectoire (self)**, le bâtiment au toit végétalisé, organisé comme un vrai self :
+  - l'**entrée** côté nord, avec la file d'attente entre des barrières, une fontaine à eau et un îlot à salades ;
+  - la **ligne de self** le long de la cuisine : pile de plateaux, vitrines (entrées, plats chauds, desserts), rail à plateaux, borne de badge ;
+  - la **cuisine** derrière le comptoir, visible à travers les vitres mais fermée : fourneaux et hottes, plans de travail, marmites, lave-vaisselle à tunnel, chambre froide ;
+  - le **retour plateaux** (tapis roulant vers la plonge) et des poubelles de tri ;
+  - la salle et ses tables de 6. Sorties côté nord et côté est.
+  Le plan du self se règle dans `interiors.pavillon.self` (positions dans le repère du bâtiment ; voir le début du bloc « self » dans `lycee-map.js`).
 
 Le plan est décrit dans `lycee.json`, clé `interiors`.
 
@@ -164,6 +170,16 @@ Le jeu de démo a aussi un **mode « téléphone »**, choisi automatiquement su
 
 ### Intégration dans Blastouf
 Blastouf utilise la même version de Three.js (r128) et le même style (toon 3 niveaux, encre `#2b1d4f`), donc les matériaux s'accordent. En revanche, ses collisions se font sur une **grille de cases**. Pour cette carte, il faut soit utiliser `LyceeMap.collide`, qui travaille sur des polygones, soit convertir avec `map.navGrid(1)`. Les règles du dépôt `biliba-game` s'appliquent : le jeu va dans `games/<id>/`, et `node tools/biliba-check.js --base origin/main` doit passer avant toute PR.
+
+## Tester après une modification
+`tools/test_map.js` charge la carte dans Chromium et vérifie qu'il n'y a pas d'erreur, que les trajets à pied passent (portes des halls, salles, escaliers du bâtiment informatique, self, ateliers…), que les murs qui doivent bloquer bloquent, et que chaque escalier se monte et se descend jusqu'au dernier étage.
+
+```
+python3 -m http.server 8765
+node tools/test_map.js
+```
+
+Il faut Playwright et Chromium. Le script affiche `ok` ou `ÉCHEC` par trajet et se termine par « tout est OK ». Après un changement de plan dans `lycee.json`, mettre à jour les points des trajets en haut du script.
 
 ## Régénérer les données
 
