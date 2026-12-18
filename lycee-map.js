@@ -906,7 +906,7 @@
         const groupOf = { S: new Array(N).fill(null), N: new Array(N).fill(null) };
         for (const r of cfgRooms) for (let i = r.i[0]; i <= r.i[1]; i++) groupOf[r.side][i] = r;
         for (const S of BL.stairs) { const g = { i: [S.i, S.i + S.nT - 1], side: 'N', n: 'Escalier', t: 'escalier' }; for (let q = 0; q < S.nT; q++) groupOf.N[S.i + q] = g; }
-        const stN = (j) => !!(groupOf.N[j] && groupOf.N[j].t === 'escalier');
+        const stN = (j) => !!groupOf.N[j];   // travée fermée côté rue (escalier ou salle listée), même au milieu d'un hall
         const DK = defOf(k);
         const far = (s) => clipSeg(ax.at(s, c1), ax.at(s, 60), poly);
         const wall = (p, q) => wallSeg(p, q, L, WH);
@@ -914,7 +914,7 @@
         for (let i = 1; i < N; i++) {
           const s = ax.st[i];
           const sameHall = inHall(i - 1) && inHall(i) && hallOf(i - 1) === hallOf(i);
-          if (sameHall && !stN(i - 1) && !stN(i)) continue;   // dans un hall, seule la cage d'escalier garde ses murs
+          if (sameHall && !stN(i - 1) && !stN(i)) continue;   // dans un hall, seules les cages d'escalier et les salles listées gardent leurs murs
           for (const side of ['S', 'N']) {
             if (sameHall && side === 'S') continue;
             const ga = groupOf[side][i - 1], gb = groupOf[side][i];

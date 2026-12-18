@@ -198,9 +198,8 @@ out['interiors'] = {
         ],
         'doors': [[-82, 72.9, 2.4], [122.4, 16, 2.4]],                 # portes aux deux bouts (passage couvert, ateliers)
         'defs': [{'n': 'Casiers', 't': 'casiers'}, CL, CL, CL],
-        'rooms': [   # rez-de-chaussée : casiers et vie scolaire
+        'rooms': [   # rez-de-chaussée : casiers, et la vie scolaire dans le grand hall ouest
             {'i': [0, 0], 'side': 'N', 'n': 'Toilettes', 't': 'wc'},
-            {'i': [1, 3], 'side': 'N', 'n': 'Vie scolaire', 't': 'vie'},
             {'i': [0, 0], 'side': 'S', 'n': 'Toilettes', 't': 'wc'},
             {'i': [1, 1], 'side': 'S', 'n': 'Bureau des CPE', 't': 'admin'},
             {'i': [2, 2], 'side': 'S', 'n': 'Infirmerie', 't': 'infirmerie'},
@@ -208,8 +207,9 @@ out['interiors'] = {
             {'i': [18, 19], 'side': 'N', 'n': 'Secrétariat', 't': 'admin'},
             {'i': [20, 20], 'side': 'N', 'n': 'Bureau du proviseur', 't': 'admin'},
             {'i': [21, 21], 'side': 'N', 'n': 'Toilettes', 't': 'wc'},
+            {'i': [7, 8], 'side': 'N', 'n': 'Vie scolaire', 't': 'vie'},   # bureau ouvert sur le grand hall ouest
         ],
-        'stairs': [{'i': 4}, {'i': 15}],                               # cages d'escalier côté route
+        'stairs': [{'i': 6}, {'i': 15}],                               # un escalier dans chaque grand hall (côté route)
         'floors': [
             [   # 1er étage
                 {'i': [5, 7], 'side': 'N', 'n': 'CDI', 't': 'cdi'},

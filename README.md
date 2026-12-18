@@ -101,8 +101,8 @@ Ces objets sont instanciés (quelques appels de dessin pour des centaines d'obje
 On peut entrer dans cinq bâtiments :
 - **Le bâtiment A (barre principale) : rez-de-chaussée + 3 étages.**
   - Le rez-de-chaussée, c'est surtout des casiers et la vie scolaire. **Deux grands halls** sans couloir : le hall ouest a **5 îlots de casiers en demi-cercle** autour d'une table ronde avec des tabourets, le hall est en a **4**. Les deux halls communiquent par une ouverture. Le hall ouest a deux portes côté cour (dont une sous l'auvent courbe) et une sortie côté route d'Ingersheim ; le hall est a deux portes côté cour.
-  - Le reste du rez-de-chaussée : vie scolaire, bureau des CPE, infirmerie, salle de permanence, secrétariat, bureau du proviseur, toilettes et salles de casiers.
-  - **Deux cages d'escalier** (travées 4 et 15, côté route ; celle de la travée 15 est fermée au milieu du hall est) montent au 3e étage, avec deux volées par étage, un palier et une main courante jaune.
+  - **La vie scolaire est un bureau ouvert sur le grand hall ouest.** Le reste du rez-de-chaussée : bureau des CPE, infirmerie, salle de permanence, secrétariat, bureau du proviseur, toilettes et salles de casiers.
+  - **Un escalier dans chaque grand hall** (travées 6 et 15, côté route), du rez-de-chaussée au 3e étage, avec deux volées par étage, un palier et une main courante jaune.
   - Aux étages : un couloir et des salles de classe (« Salle 2xx » au 2e, etc.), le CDI, la salle des professeurs, des labos, la salle de technologie, un atelier STI2D et une salle de conférence.
   - **Les façades ont de vraies fenêtres** : vitre transparente, montants tous les 1,13 m, stores à moitié baissés, appuis et murs intérieurs.
 - **Le bâtiment ouest : rez-de-chaussée + 3 étages.**
@@ -131,7 +131,7 @@ Le plan est décrit dans `lycee.json`, clé `interiors`.
 - `room` : la largeur d'une travée (environ 8 m pour le bâtiment A, 3,4 m pour le bâtiment ouest).
 - `halls[]` : les grands halls du rez-de-chaussée, sans couloir ni cloisons : `{ i: [première, dernière travée], n: nom, sign: enseigne, t: type, doors: [s, ...], north: s ou true, lockers: nombre d'îlots, T: décalage de la façade }`. Types : `accueil` (comptoir, bancs), `casiers` (îlots de casiers en demi-cercle autour d'une table), `examen` (tables d'examen alignées). `doors` = portes côté cour, `north` = sortie côté rue.
 - `doors` : les portes en plus, au format `[x, y, largeur]`.
-- `stairs[]` : les cages d'escalier, `{ i: travée, n: nombre de travées }`, côté rue. Choisir une partie droite du bâtiment (pas un coude), assez profonde (environ 13,5 m depuis la façade côté cour). Une cage peut être au milieu d'un hall : elle garde ses murs.
+- `stairs[]` : les cages d'escalier, `{ i: travée, n: nombre de travées }`, côté rue. Choisir une partie droite du bâtiment (pas un coude), assez profonde (environ 13,5 m depuis la façade côté cour). Une cage d'escalier ou une salle listée (`rooms`, côté `N`) peut être au milieu d'un hall : elle garde ses murs et sa porte sur le hall.
 - `rooms[]` : les salles du rez-de-chaussée. `i` donne les travées, `side` le côté (`S` côté cour, `N` côté rue), `n` le nom affiché et `t` le type de mobilier (`classe`, `cdi`, `foyer`, `vie`, `admin`, `infirmerie`, `info`, `labo`, `techno`, `wc`, `casiers`, `chambre`, `douches`, `laverie`).
 - `floors[]` : une liste de salles par étage (1er, 2e…), au même format.
 - `defs[]` : par niveau, le nom et le type des travées non listées. Par exemple `{ n: 'Chambre', t: 'chambre' }` au 3e étage du bâtiment ouest, `{ n: 'Casiers', t: 'casiers' }` au rez-de-chaussée du bâtiment A. Sans `defs`, ce sont des salles de classe (« Salle 2xx » au 2e étage, xx = 01 à 26 côté cour, 51 à 76 côté rue).
