@@ -23,6 +23,7 @@ const WALKS = [
   ['grand hall est -> escalier', [B(124.1, 6.5), B(124.1, 9.5)], 'Escalier'],
   ['grand hall ouest -> vie scolaire', [B(66, 3.5), B(67.4, 6.5), B(67.4, 10)], 'Vie scolaire'],
   ['grand hall ouest -> escalier', [B(52, 4), B(50.8, 6.5), B(50.8, 9.5)], 'Escalier'],
+  ['1er étage : couloir -> CDI (bout ouest)', [B(52, 6.7), B(30, 6.7), B(20, 3)], 'CDI', false, 3.6],
   // bâtiment ouest
   ['cour -> hall du bâtiment ouest', [O(53.7, -4), O(53.7, 2)], 'Hall du bâtiment ouest'],
   ['hall ouest -> sortie côté rue du Pont-Rouge', [O(56.2, 3), O(56.2, 16)]],

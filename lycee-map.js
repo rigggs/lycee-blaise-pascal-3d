@@ -874,7 +874,7 @@
       // grands halls du rez-de-chaussée (sans couloir ni cloisons) : 'halls' = [{ i: [travée début, fin], n, sign, t, doors, north }]
       const HALLS = (bandCfg.halls || (bandCfg.hall ? [{ i: bandCfg.hall, n: bandCfg.hallName, sign: bandCfg.hallSign, t: 'accueil', T: bandCfg.hallT, north: true }] : []))
         .map(h => { const s0 = ax.st[h.i[0]], s1 = ax.st[h.i[1] + 1]; return Object.assign({}, h, { s0, s1, sc: (s0 + s1) / 2 }); });
-      const hallOf = (i) => HALLS.find(h => i >= h.i[0] && i <= h.i[1]) || null;
+      const hallOf = (i, k) => HALLS.find(h => (h.k || 0) === (k || 0) && i >= h.i[0] && i <= h.i[1]) || null;   // h.k = niveau du hall (0 = rez-de-chaussée)
       const hall = HALLS.length ? HALLS[0].i : [-1, -1];
       const defOf = (k) => (bandCfg.defs && bandCfg.defs[k]) || DEF;
       const SD = 5.5;   // profondeur de la cage d'escalier (côté nord)
@@ -891,7 +891,7 @@
       const holes = BL.stairs.map(S => S.rect(1.5, S.len, c1, c1 + SD));
       const northExit = (s) => { const r = clipSeg(ax.at(s, c1), ax.at(s, 60), bandB.in)[0]; return r ? r[1] : ax.at(s, c1 + 6); };
       const doors = (bandCfg.doors || []).slice();
-      for (const h of HALLS) {   // portes côté cour (distances le long de l'axe) et sortie côté nord
+      for (const h of HALLS.filter(q => !q.k)) {   // portes côté cour (distances le long de l'axe) et sortie côté nord
         const dd = Math.min(3.5, (h.s1 - h.s0) / 4), ds = h.doors || [h.sc - dd, h.sc + dd];
         for (const sd of ds) { const p = ax.at(sd, h.T || 0); doors.push([p[0], p[1], 2.6]); }
         if (h.north !== undefined && h.north !== false) { const q = northExit(h.north === true ? h.sc : h.north); doors.push([q[0], q[1], 3]); bandCfg._northDoor = q; }
@@ -901,7 +901,7 @@
       for (let k = 0; k < levels.length; k++) {
         CUR = id + ':' + k;
         const L = levels[k], HH = topOf(k) - L, WH = HH - 0.04, poly = k === 0 ? bandB.in : bandB.p, withHall = k === 0;
-        const inHall = (i) => withHall && !!hallOf(i);
+        const inHall = (i) => !!hallOf(i, k);
         const cfgRooms = (k === 0 ? bandCfg.rooms : (bandCfg.floors || [])[k - 1]) || [];
         const groupOf = { S: new Array(N).fill(null), N: new Array(N).fill(null) };
         for (const r of cfgRooms) for (let i = r.i[0]; i <= r.i[1]; i++) groupOf[r.side][i] = r;
@@ -913,7 +913,7 @@
         // cloisons entre salles
         for (let i = 1; i < N; i++) {
           const s = ax.st[i];
-          const sameHall = inHall(i - 1) && inHall(i) && hallOf(i - 1) === hallOf(i);
+          const sameHall = inHall(i - 1) && inHall(i) && hallOf(i - 1, k) === hallOf(i, k);
           if (sameHall && !stN(i - 1) && !stN(i)) continue;   // dans un hall, seules les cages d'escalier et les salles listées gardent leurs murs
           for (const side of ['S', 'N']) {
             if (sameHall && side === 'S') continue;
@@ -963,12 +963,12 @@
           for (let a = -A / 2 + 2; a < A / 2 - 1; a += 3.2) for (let b = 1.6; b < B - 0.8; b += 3) put(matLight, a, b, HH - 0.05, 1.2, 0.05, 0.3, 0, 0);
         }
         // grands halls du rez-de-chaussée
-        if (withHall) for (const h of HALLS) {
+        for (const h of HALLS.filter(q => (q.k || 0) === k)) {
           const hs0 = h.s0, hs1 = h.s1, hsc = h.sc;
           const g = ax.segOf(hsc), ux = g.ux, uy = g.uy, nx = -uy, ny = ux, ry0 = Math.atan2(uy, ux), A = hs1 - hs0;
           const o = ax.at(hsc, 0), W = (a, b) => [o[0] + ux * a + nx * b, o[1] + uy * a + ny * b];
-          const put = (mat, a, b, y, sx, sy, sz, rot, line, geo) => { const p = W(a, b); if (!pip(p[0], p[1], poly)) return; item(mat, geo || GEO.box, p[0], y, p[1], sx, sy, sz, ry0 + (rot || 0), line === undefined ? 0.03 : line); };
-          const putAt = (mat, sA, t, y, sx, sy, sz, rot, line, geo) => { const gg = ax.segOf(sA), p = ax.at(sA, t); if (!pip(p[0], p[1], poly)) return; item(mat, geo || GEO.box, p[0], y, p[1], sx, sy, sz, Math.atan2(gg.uy, gg.ux) + (rot || 0), line === undefined ? 0.03 : line); };
+          const put = (mat, a, b, y, sx, sy, sz, rot, line, geo) => { const p = W(a, b); if (!pip(p[0], p[1], poly)) return; item(mat, geo || GEO.box, p[0], L + y, p[1], sx, sy, sz, ry0 + (rot || 0), line === undefined ? 0.03 : line); };
+          const putAt = (mat, sA, t, y, sx, sy, sz, rot, line, geo) => { const gg = ax.segOf(sA), p = ax.at(sA, t); if (!pip(p[0], p[1], poly)) return; item(mat, geo || GEO.box, p[0], L + y, p[1], sx, sy, sz, Math.atan2(gg.uy, gg.ux) + (rot || 0), line === undefined ? 0.03 : line); };
           const depth = (sA) => { const e = clipSeg(ax.at(sA, 0.05), ax.at(sA, 60), poly)[0]; return e ? Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) : 10; };
           if (!h.t || h.t === 'accueil') {
             put(C.wood, -A / 2 + 2.6, c1 + 2.2, 0.55, 0.7, 1.1, 3.6); put(C.white, -A / 2 + 2.6, c1 + 2.2, 1.12, 0.85, 0.05, 3.8);
@@ -993,6 +993,24 @@
               const pc = ax.at(cs, ct); colliders.circles.push({ x: pc[0], y: pc[1], r: 0.85 });
             }
             for (let sA = hs0 + 1.5; sA < hs1 - 1; sA += 6) putAt(C.woodD, sA, 0.9, 0.45, 2.0, 0.06, 0.45);   // bancs le long des vitres
+          } else if (h.t === 'cdi') {
+            // CDI : banque d'accueil, rayonnages, tables de travail, postes informatiques, coin lecture
+            const D0 = (sA) => depth(sA), books = ['#e8473b', '#5b8bd9', '#ffd23f', '#7cc75a', '#ff8fb8', '#8f6fd0', '#ffffff'];
+            const sE = hs1 - 2.2; putAt(C.wood, sE, c0 + 1.2, 0.55, 0.7, 1.1, 3.2); putAt(C.white, sE, c0 + 1.2, 1.12, 0.85, 0.05, 3.4); putAt(C.screen, sE - 0.1, c0 + 0.6, 1.35, 0.06, 0.34, 0.5, 0, 0);
+            for (let sA = hs0 + 1.4; sA < hs1 - 4.5; sA += 2.4) {   // rayonnages côté rue, perpendiculaires à la façade
+              const tEnd = D0(sA) - 0.8;
+              for (let t = c1 + 0.8; t < tEnd - 0.3; t += 1.0) {
+                putAt('#c98f5f', sA, t, 0.95, 0.4, 1.9, 1.0, 0, 0.02);
+                const r = rng(Math.round(sA * 31 + t * 7)); for (const hy of [0.35, 0.8, 1.25, 1.7]) for (const side of [-1, 1]) putAt(books[Math.floor(r() * books.length)], sA + side * 0.12, t, hy, 0.18, 0.32, 0.9, 0, 0);
+              }
+            }
+            for (let sA = hs0 + 2.5; sA < hs1 - 5; sA += 4.2) for (const t of [1.8, 4.2]) {   // tables de travail côté cour
+              putAt(C.wood, sA, t, 0.74, 2.4, 0.05, 1.2); putAt(C.grey, sA, t, 0.37, 2.2, 0.72, 0.06, 0, 0);
+              for (const da of [-0.7, 0.7]) for (const dt of [-0.85, 0.85]) putAt(chairCols[Math.round(sA + t + da * 3 + dt * 5) & 3], sA + da, t + dt, 0.46, 0.42, 0.05, 0.42);
+            }
+            for (let k2 = 0; k2 < 4; k2++) { const sA = hs1 - 4 - k2 * 1.2; putAt(C.wood, sA, c0 + 2.6 + 1.6, 0.74, 1.0, 0.05, 0.7); putAt(C.screen, sA, c0 + 4.5, 1.0, 0.5, 0.34, 0.04, 0, 0); putAt(C.blue, sA, c0 + 3.5, 0.46, 0.42, 0.05, 0.42); }   // postes informatiques
+            { const sA = hs0 + 1.8, t = D0(hs0 + 1.8) - 2.2; putAt('#ff8fb8', sA, t, 0.3, 2.4, 0.6, 0.9); putAt('#ff8fb8', sA - 0.45, t, 0.7, 0.3, 0.6, 0.9); putAt('#8fd0ff', sA + 1.6, t - 1.4, 0.3, 0.9, 0.6, 2.2); putAt('#ffd23f', sA + 0.4, t - 1.2, 0.02, 2.6, 0.03, 2.4, 0, 0); }   // coin lecture
+            for (let sA = hs0 + 1; sA < hs1 - 1; sA += 5) { putAt('#c9704f', sA, 0.6, 0.25, 0.2, 0.5, 0.2, 0, 0, GEO.cyl); putAt('#5fb04a', sA, 0.6, 0.85, 0.36, 0.42, 0.36, 0, 0, GEO.sph); }
           } else if (h.t === 'examen') {
             // salle d'examens : tables individuelles alignées, bureau des surveillants, horloge
             const s0e = hs0 + 1.6, s1e = hs1 - 2.6;
@@ -1004,10 +1022,10 @@
             putAt(C.white, hs1 - 0.2, depth(hs1 - 0.5) / 2, 2.6, 0.05, 0.6, 0.6, 0, 0.02, GEO.cyl);
           }
           const sgT = textTex([h.sign || 'HALL D\u2019ACCUEIL'], 1024, 160, '#ffd23f', '#2b1d4f', '#2b1d4f', 96);
-          const sg = sign2(sgT, 4.2, 0.66), p = W(0, c1 + 0.1); sg.position.set(p[0], 2.75, -p[1]); sg.rotation.y = ry0; group.add(sg);
-          intRooms.push({ poly: [W(-A / 2, -4), W(A / 2, -4), W(A / 2, 40), W(-A / 2, 40)], n: h.n || 'Hall d\u2019accueil', k: 0, bar: id });
-          for (let a = -A / 2 + 2; a < A / 2 - 1; a += 3.2) for (let b = 1.6; b < 15; b += 3) put(matLight, a, b, RDC - 0.05, 1.2, 0.05, 0.3, 0, 0);
-          for (const [a, f] of [[-A / 2 + 0.1, 1], [A / 2 - 0.1, -1]]) { const pp = W(a, c0 / 2); const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.4), new THREE.MeshBasicMaterial({ map: corkTex.map })); m.position.set(pp[0] + ux * f * 0.02, 1.6, -(pp[1] + uy * f * 0.02)); m.rotation.y = Math.atan2(ux * f, -uy * f); group.add(m); }
+          const sg = sign2(sgT, 4.2, 0.66), p = W(0, c1 + 0.1); sg.position.set(p[0], L + 2.75, -p[1]); sg.rotation.y = ry0; group.add(sg);
+          intRooms.push({ poly: [W(-A / 2, -4), W(A / 2, -4), W(A / 2, 40), W(-A / 2, 40)], n: h.n || 'Hall d\u2019accueil', k, bar: id });
+          for (let a = -A / 2 + 2; a < A / 2 - 1; a += 3.2) for (let b = 1.6; b < 15; b += 3) put(matLight, a, b, HH - 0.05, 1.2, 0.05, 0.3, 0, 0);
+          for (const [a, f] of [[-A / 2 + 0.1, 1], [A / 2 - 0.1, -1]]) { const pp = W(a, c0 / 2); const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.4), new THREE.MeshBasicMaterial({ map: corkTex.map })); m.position.set(pp[0] + ux * f * 0.02, L + 1.6, -(pp[1] + uy * f * 0.02)); m.rotation.y = Math.atan2(ux * f, -uy * f); group.add(m); }
         }
         // sol, plafond, couloir
         if (k === 0) { const fl = flat(poly, matFloorTiles, 0.06); fl.receiveShadow = false; }

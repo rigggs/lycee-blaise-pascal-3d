@@ -195,6 +195,7 @@ out['interiors'] = {
         'halls': [
             {'i': [5, 11], 'n': 'Grand hall ouest (casiers)', 'sign': 'BÂTIMENT A', 't': 'casiers', 'lockers': 5, 'doors': [76.7, 88.3], 'north': 88.3},
             {'i': [12, 17], 'n': 'Grand hall est (casiers)', 'sign': 'BÂTIMENT A', 't': 'casiers', 'lockers': 4, 'doors': [101.5, 111.7]},
+            {'i': [0, 4], 'k': 1, 'n': 'CDI', 'sign': 'CDI', 't': 'cdi'},   # 1er étage, tout le bout ouest
         ],
         'doors': [[-82, 72.9, 2.4], [122.4, 16, 2.4]],                 # portes aux deux bouts (passage couvert, ateliers)
         'defs': [{'n': 'Casiers', 't': 'casiers'}, CL, CL, CL],
@@ -210,25 +211,11 @@ out['interiors'] = {
             {'i': [7, 8], 'side': 'N', 'n': 'Vie scolaire', 't': 'vie'},   # bureau ouvert sur le grand hall ouest
         ],
         'stairs': [{'i': 6}, {'i': 15}],                               # un escalier dans chaque grand hall (côté route)
+        # étages : salles de classe ; le CDI occupe tout le bout ouest du 1er étage (d'après un élève)
         'floors': [
-            [   # 1er étage
-                {'i': [5, 7], 'side': 'N', 'n': 'CDI', 't': 'cdi'},
-                {'i': [9, 10], 'side': 'N', 'n': 'Salle des professeurs', 't': 'admin'},
-                {'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'},
-                {'i': [19, 20], 'side': 'N', 'n': 'Labo de SVT', 't': 'labo'},
-                {'i': [21, 22], 'side': 'N', 'n': 'Labo de chimie', 't': 'labo'},
-            ],
-            [   # 2e étage
-                {'i': [6, 7], 'side': 'N', 'n': 'Labo de physique', 't': 'labo'},
-                {'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'},
-                {'i': [12, 13], 'side': 'N', 'n': 'Salle de technologie', 't': 'techno'},
-                {'i': [19, 21], 'side': 'S', 'n': 'Atelier STI2D', 't': 'techno'},
-            ],
-            [   # 3e étage
-                {'i': [9, 10], 'side': 'N', 'n': 'Salle de conférence', 't': 'cdi'},
-                {'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'},
-                {'i': [20, 21], 'side': 'N', 'n': 'Labo de biotechnologies', 't': 'labo'},
-            ],
+            [{'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'}],   # 1er étage
+            [{'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'}],   # 2e étage
+            [{'i': [11, 11], 'side': 'S', 'n': 'Toilettes', 't': 'wc'}],   # 3e étage
         ],
     },
     # bâtiment ouest : rdc = hall + grande salle d'examens (bout nord, côté bâtiment A) ; 1er et 2e = cours, couloir jaune ;
