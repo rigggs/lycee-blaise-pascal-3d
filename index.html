@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lycée Blaise Pascal 3D</title>
+<meta name="claude:search" content="Carte 3D jouable dans le navigateur d'un lycée, de sa cour et du quartier autour, dans un style cartoon avec contours épais et couleurs pastel. On dirige un élève à la troisième personne, on se promène dans la cour, sous les galeries et l'auvent, le long des rues et du ruisseau, avec une mini-carte. Prototype de carte pour un jeu web en Three.js, façon jeu d'exploration ou bac à sable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b1d4f;--jaune:#ffd23f;--rose:#ff5fa2;--bleu:#5cc6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fd3ff;font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink)}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink)}
+h1,.lil{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;letter-spacing:.5px}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#7fd3ffcc,#ffe3f3cc);z-index:5;padding:16px;overflow:auto}
+#menu .card{max-width:560px;width:100%;padding:26px 26px 22px;text-align:center}
+#menu h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 4px}
+#menu h1 span{color:var(--rose)}
+#menu .sub{margin:0 0 18px;font-weight:800;opacity:.75}
+#menu ul{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;text-align:left}
+#menu li{background:#fff7d6;border:3px solid var(--ink);border-radius:14px;padding:8px 10px;font-weight:800;font-size:14px}
+#menu li b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:16px;display:block}
+button{font:inherit}
+.btn{font-family:"Lilita One",sans-serif;font-size:26px;background:var(--jaune);color:var(--ink);border:4px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:10px 40px;cursor:pointer;min-height:44px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.btn:focus-visible{outline:4px solid var(--rose);outline-offset:3px}
+#menu .note{font-size:13px;margin:14px 0 0;opacity:.7}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+#zone{position:absolute;left:14px;top:14px;padding:8px 16px;font-size:20px;max-width:calc(100% - 28px - clamp(130px,22vw,210px) - 16px)}
+#zone small{display:block;font-family:Nunito,sans-serif;font-size:13px;font-weight:800;opacity:.7}
+#mapbox{position:absolute;right:14px;top:14px;width:clamp(130px,22vw,210px);aspect-ratio:1;padding:6px;overflow:hidden}
+#mini{width:100%;height:100%;display:block;border-radius:14px}
+#help{position:absolute;left:14px;bottom:14px;padding:8px 14px;font-weight:800;font-size:13px}
+#help kbd{font-family:"Lilita One",sans-serif;background:#fff7d6;border:2px solid var(--ink);border-radius:6px;padding:0 6px}
+#pause{position:absolute;right:14px;bottom:14px;pointer-events:auto;font-size:18px;padding:6px 16px;box-shadow:0 4px 0 var(--ink)}
+#stick,#jumpBtn{position:fixed;display:none;z-index:3;touch-action:none}
+#stick{left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:#ffffff55;border:4px solid var(--ink)}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--jaune);border:4px solid var(--ink)}
+#jumpBtn{right:24px;bottom:34px;width:84px;height:84px;border-radius:50%;background:var(--rose);border:4px solid var(--ink);color:#fff;font-family:"Lilita One",sans-serif;font-size:18px;box-shadow:0 5px 0 var(--ink)}
+body.touch #stick,body.touch #jumpBtn{display:block}
+body.touch #help{display:none}
+body.touch #pause{bottom:auto;top:calc(14px + clamp(130px,22vw,210px) + 12px)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-family:"Lilita One",sans-serif;font-size:28px;z-index:9;background:#7fd3ff;text-align:center;padding:20px}
+@media (max-width:600px){#zone{font-size:16px}#help{display:none}}
+@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="loading">Chargement du lycée…</div>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div id="zone" class="card lil">Cour du lycée<small>Lycée Blaise Pascal · Colmar</small></div>
+  <div id="mapbox" class="card"><canvas id="mini" width="300" height="300"></canvas></div>
+  <div id="help" class="card"><kbd>ZQSD</kbd> / <kbd>WASD</kbd> bouger · <kbd>Maj</kbd> courir · <kbd>Espace</kbd> sauter · souris : caméra · molette : zoom · <kbd>M</kbd> grande carte · <kbd>Échap</kbd> pause</div>
+  <button id="pause" class="btn" type="button">Pause</button>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<button id="jumpBtn" type="button">Saut</button>
+
+<div id="menu">
+  <div class="card">
+    <h1>Lycée <span>Blaise Pascal</span></h1>
+    <p class="sub">Colmar · carte 3D jouable</p>
+    <ul>
+      <li><b>Se déplacer</b>ZQSD, WASD ou flèches</li>
+      <li><b>Courir / sauter</b>Maj · Espace</li>
+      <li><b>Caméra</b>clic puis souris, molette pour zoomer</li>
+      <li><b>Sur mobile</b>joystick à gauche, glisser à droite</li>
+    </ul>
+    <button id="play" class="btn" type="button">Jouer</button>
+    <p class="note">Bâtiments, rues, Muhlbach, parkings et arrêts : © les contributeurs OpenStreetMap (ODbL), via Overture Maps. Découpage des bâtiments, auvent, tours, pelouses et arbres de la cour : relevés sur une vue aérienne. Façades d'après des photos de la cour.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="three.min.js"><\/script>')</script>
+<script src="lycee-map.js"></script>
+<script>
+{
+const loading = document.getElementById('loading');
+const cv = document.getElementById('cv');
+// qualité : « low » sur téléphone et tablette (ou ?q=low), « high » sur ordinateur (ou ?q=high)
+const Q = new URLSearchParams(location.search).get('q');
+const LOW = Q === 'low' || (Q !== 'high' && (matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700));
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LOW, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = !LOW;   // pas d'ombres portées sur téléphone : moitié moins d'appels de dessin
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, LOW ? 300 : 900);
+
+// ciel, brouillard, lumières (comme Blastouf)
+{
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#7fd3ff'); gr.addColorStop(1, '#ffe3f3'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; scene.background = t;
+}
+scene.fog = LOW ? new THREE.Fog('#ffe9f3', 70, 280) : new THREE.Fog('#ffe9f3', 100, 360);
+scene.add(new THREE.HemisphereLight('#fff2e0', '#99aa88', 0.62));
+const sun = new THREE.DirectionalLight('#fff6e8', 0.85);
+sun.castShadow = !LOW; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+// ---------- Personnage ----------
+function buildChar(map) {
+  const { toon, INK } = map.materials;
+  function addM(parent, geo, col, pos, scl, o) {
+    const m = new THREE.Mesh(geo, toon(col)); m.position.set(...pos); m.scale.set(...scl); m.castShadow = true; parent.add(m);
+    if (!(o && o.noLine)) { const l = new THREE.Mesh(geo, INK); l.scale.setScalar((o && o.line) || 1.08); m.add(l); }
+    return m;
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1), sph = new THREE.SphereGeometry(1, 16, 12);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const skin = '#c98b5e', hoodie = '#5cc6ff', jean = '#3d4f8f';
+  const legL = new THREE.Group(), legR = new THREE.Group(), armL = new THREE.Group(), armR = new THREE.Group(), head = new THREE.Group();
+  legL.position.set(-0.17, 0.85, 0); legR.position.set(0.17, 0.85, 0);
+  for (const L of [legL, legR]) { addM(L, box, jean, [0, -0.4, 0], [0.26, 0.8, 0.3]); addM(L, box, '#ffffff', [0, -0.82, 0.05], [0.3, 0.14, 0.42]); }
+  addM(body, box, hoodie, [0, 1.2, 0], [0.72, 0.78, 0.42]);
+  armL.position.set(-0.46, 1.5, 0); armR.position.set(0.46, 1.5, 0);
+  for (const A of [armL, armR]) { addM(A, box, hoodie, [0, -0.3, 0], [0.2, 0.62, 0.24]); addM(A, sph, skin, [0, -0.66, 0], [0.11, 0.11, 0.11]); }
+  head.position.set(0, 1.92, 0);
+  addM(head, sph, skin, [0, 0, 0], [0.32, 0.32, 0.32], { line: 1.07 });
+  addM(head, sph, '#2b1d4f', [0, 0.1, -0.03], [0.34, 0.26, 0.33], { noLine: true });
+  for (const sx of [-0.11, 0.11]) { addM(head, sph, '#ffffff', [sx, 0.02, 0.27], [0.075, 0.09, 0.05], { noLine: true }); addM(head, sph, '#2b1d4f', [sx, 0.01, 0.31], [0.04, 0.05, 0.03], { noLine: true }); }
+  addM(body, box, '#ff5fa2', [0, 1.22, -0.33], [0.56, 0.62, 0.24]);
+  body.add(legL, legR, armL, armR, head);
+  root.scale.setScalar(CHAR_SCALE);   // la carte est en vrais mètres : le perso mesure ~1,72 m
+  return { root, body, legL, legR, armL, armR };
+}
+
+// ---------- Commandes ----------
+// échelle du perso : modèle de 2,3 m ramené à la taille d'un lycéen (~1,72 m), pour coller au lycée (en mètres réels)
+const CHAR_SCALE = 0.75, EYE = 1.35;
+const keys = {}, cam = { yaw: Math.PI * 0.75, pitch: 0.3, dist: 5.5 }, stick = { x: 0, y: 0, id: null };
+let camIn = 0;
+let running = false, dragging = false, lastX = 0, lastY = 0, jumpReq = false, bigMap = false;
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') { jumpReq = true; e.preventDefault(); }
+  if (e.code === 'KeyM') bigMap = !bigMap;
+  if (e.code === 'Escape' && running) setRun(false);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('mousedown', e => {
+  if (!running) return; dragging = true; lastX = e.clientX; lastY = e.clientY;
+  if (!document.pointerLockElement) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+});
+addEventListener('mouseup', () => dragging = false);
+addEventListener('mousemove', e => {
+  if (!running) return;
+  if (document.pointerLockElement === cv) { rotateCam(e.movementX, e.movementY); return; }
+  if (dragging) { rotateCam(e.clientX - lastX, e.clientY - lastY); lastX = e.clientX; lastY = e.clientY; }
+});
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) dragging = false; });
+cv.addEventListener('wheel', e => { cam.dist = Math.max(2, Math.min(30, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
+function rotateCam(dx, dy) { cam.yaw -= dx * 0.004; cam.pitch = Math.max(-0.15, Math.min(1.3, cam.pitch + dy * 0.004)); }
+const stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
+let lookTouch = null;
+addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+stickEl.addEventListener('touchstart', e => { const t = e.changedTouches[0]; stick.id = t.identifier; moveStick(t); e.preventDefault(); }, { passive: false });
+stickEl.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === stick.id) moveStick(t); e.preventDefault(); }, { passive: false });
+const endStick = e => { for (const t of e.changedTouches) if (t.identifier === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; } };
+stickEl.addEventListener('touchend', endStick); stickEl.addEventListener('touchcancel', endStick);
+function moveStick(t) {
+  const r = stickEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (t.clientX - cx) / (r.width / 2), dy = (t.clientY - cy) / (r.height / 2); const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; }
+  stick.x = dx; stick.y = dy; knob.style.transform = `translate(${dx * 36}px,${dy * 36}px)`;
+}
+cv.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (lookTouch === null) { lookTouch = t.identifier; lastX = t.clientX; lastY = t.clientY; } }, { passive: true });
+cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lookTouch) { rotateCam((t.clientX - lastX) * 1.6, (t.clientY - lastY) * 1.6); lastX = t.clientX; lastY = t.clientY; } e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === lookTouch) lookTouch = null; });
+document.getElementById('jumpBtn').addEventListener('touchstart', e => { jumpReq = true; e.preventDefault(); }, { passive: false });
+document.getElementById('mapbox').addEventListener('click', () => { bigMap = !bigMap; });
+document.getElementById('mapbox').style.pointerEvents = 'auto';
+
+const menu = document.getElementById('menu');
+const clock = new THREE.Clock();
+function setRun(on) {
+  running = on; menu.style.display = on ? 'none' : 'grid';
+  if (!on && document.pointerLockElement) document.exitPointerLock();
+  if (on) clock.getDelta();
+}
+document.getElementById('play').addEventListener('click', () => setRun(true));
+document.getElementById('pause').addEventListener('click', () => setRun(false));
+
+// ---------- Jeu ----------
+const P = { x: 0, y: 0, z: 0, vz: 0, face: 0, speed: 0, walk: 0, onGround: true };
+const RAD = 0.3, ray = new THREE.Raycaster();
+const zoneEl = document.getElementById('zone'), mini = document.getElementById('mini'), mctx = mini.getContext('2d');
+const mapbox = document.getElementById('mapbox');
+let MAP, CH, lastZone = '';
+
+function step() {
+  requestAnimationFrame(step);
+  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (running) {
+    let fx = 0, fy = 0;
+    if (keys.KeyW || keys.KeyZ || keys.ArrowUp) fy += 1;
+    if (keys.KeyS || keys.ArrowDown) fy -= 1;
+    if (keys.KeyA || keys.KeyQ || keys.ArrowLeft) fx -= 1;
+    if (keys.KeyD || keys.ArrowRight) fx += 1;
+    if (stick.id !== null) { fx += stick.x; fy -= stick.y; }
+    const L = Math.hypot(fx, fy);
+    const run = keys.ShiftLeft || keys.ShiftRight || (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.95);
+    const inWater = P.z < 0.2 && MAP.isWater(P.x, P.y);
+    const target = L > 0.05 ? (run ? 6.5 : 3.4) * Math.min(1, L) * (inWater ? 0.45 : 1) : 0;
+    P.speed += (target - P.speed) * Math.min(1, dt * 10);
+    if (L > 0.05) {
+      const fwdX = -Math.sin(cam.yaw), fwdY = Math.cos(cam.yaw), rx = fwdY, ry = -fwdX;
+      const mx = (fwdX * fy + rx * fx) / L, my = (fwdY * fy + ry * fx) / L;
+      P.face = Math.atan2(mx, my); P.x += mx * P.speed * dt; P.y += my * P.speed * dt;
+    } else { P.x += Math.sin(P.face) * P.speed * dt; P.y += Math.cos(P.face) * P.speed * dt; }
+    const wasGround = P.onGround;
+    if (jumpReq && P.onGround) { P.vz = 5.2; P.onGround = false; }
+    jumpReq = false;
+    P.vz -= 18 * dt; P.z += P.vz * dt;
+    // sol : 0 dehors, dalles des étages et marches d'escalier dans la barre principale
+    const floor = inWater ? -0.45 : (MAP.floorAt ? MAP.floorAt(P.x, P.y, P.z - P.vz * dt) : 0);
+    if (P.z <= floor) { P.z = floor; P.vz = 0; P.onGround = true; }
+    else if (wasGround && P.vz <= 0 && P.z - floor < 0.45) { P.z = floor; P.vz = 0; P.onGround = true; }   // descendre les marches sans sautiller
+    else P.onGround = false;
+    LyceeMap.collide(MAP.colliders, P, RAD, P.z);
+    P.x = Math.max(-300, Math.min(300, P.x)); P.y = Math.max(-240, Math.min(240, P.y));
+    const z = MAP.zoneAt(P.x, P.y, P.z); if (z !== lastZone) { lastZone = z; zoneEl.firstChild.textContent = z; }
+  }
+  // animation du personnage
+  CH.root.position.set(P.x, P.z, -P.y);
+  let dr = (Math.PI - P.face) - CH.root.rotation.y; dr = (((dr + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  CH.root.rotation.y += dr * Math.min(1, dt * 12);
+  P.walk += P.speed * dt * 1.9 / CHAR_SCALE;
+  const sw = Math.sin(P.walk) * Math.min(1, P.speed / 4) * 0.8;
+  CH.legL.rotation.x = sw; CH.legR.rotation.x = -sw; CH.armL.rotation.x = -sw * 0.8; CH.armR.rotation.x = sw * 0.8;
+  CH.body.position.y = Math.abs(Math.cos(P.walk)) * 0.06 * Math.min(1, P.speed / 4);
+  if (!P.onGround) { CH.legL.rotation.x = 0.5; CH.legR.rotation.x = -0.3; CH.armL.rotation.x = CH.armR.rotation.x = -2.6; }
+  // caméra 3e personne qui ne traverse pas les murs
+  const head = new THREE.Vector3(P.x, P.z + EYE, -P.y);
+  // à l'intérieur : caméra plus basse et plus proche (plafond à 3,6 m)
+  const indoor = MAP.isIndoor && MAP.isIndoor(P.x, P.y, P.z) ? 1 : 0;
+  camIn += (indoor - camIn) * Math.min(1, dt * 4);
+  const pitch = cam.pitch + (Math.min(cam.pitch, 0.2) - cam.pitch) * camIn, cdist = cam.dist + (Math.min(cam.dist, 3.4) - cam.dist) * camIn;
+  const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(cam.yaw) * Math.cos(pitch));
+  let dist = cdist; ray.set(head, dir); ray.far = dist;
+  const hit = ray.intersectObjects(MAP.camBlockers, false)[0];
+  if (hit) dist = Math.max(1.2, hit.distance - 0.7);
+  camera.position.copy(head).addScaledVector(dir, dist);
+  if (camera.position.y < P.z + 0.3) camera.position.y = P.z + 0.3;
+  camera.lookAt(head);
+  MAP.update(dt, t, camera, P);
+  const sx = Math.round(P.x / 4) * 4, sy = Math.round(P.y / 4) * 4;
+  sun.position.set(sx + 45, 80, -sy + 30); sun.target.position.set(sx, 0, -sy);
+  MAP.drawMinimap(mctx, mini.width, P.x, P.y, P.face, bigMap ? 330 : 120);
+  renderer.render(scene, camera);
+}
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+
+async function start(saved) {
+  try { await Promise.race([document.fonts.load('92px "Lilita One"'), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
+  let data;
+  try { data = await (await fetch('lycee.json')).json(); }
+  catch (e) { loading.textContent = 'Impossible de charger la carte (lycee.json).'; return; }
+  MAP = LyceeMap.build(THREE, scene, data, { outlines: true, shadows: !LOW, interiorRange: LOW ? 18 : 28, maxAniso: LOW ? 1 : renderer.capabilities.getMaxAnisotropy() });
+  P.x = MAP.spawn.x; P.y = MAP.spawn.y; P.face = MAP.spawn.face;
+  cam.yaw = -MAP.spawn.face; // la caméra regarde dans la direction du personnage
+  if (saved && typeof saved.x === 'number') { P.x = saved.x; P.y = saved.y; P.face = saved.face || 0; cam.yaw = saved.yaw ?? cam.yaw; }
+  CH = buildChar(MAP); scene.add(CH.root);
+  resize(); loading.remove();
+  window.claude?.hot?.snapshot?.(() => ({ x: +P.x.toFixed(2), y: +P.y.toFixed(2), face: P.face, yaw: cam.yaw }));
+  step();
+  window.__game = { P, cam, setRun, MAP, scene, renderer, camera };
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Export GLB de la carte</title></head>
+<body>
+<p id="msg">Construction de la carte…</p>
+<!-- Ouvre cette page depuis un petit serveur local (python3 -m http.server) à la racine du projet :
+     http://localhost:8000/tools/export-glb.html  → construit la carte et prépare lycee-blaise-pascal.glb.
+     tools/export_glb.js fait la même chose sans navigateur visible (Playwright). -->
+<script src="../three.min.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="vendor/GLTFExporter.js"></script>
+<script src="../lycee-map.js"></script>
+<script>
+(async () => {
+  const scene = new THREE.Scene();
+  const data = await (await fetch('../lycee.json')).json();
+  // pas de contours (ils se refont dans le moteur), pas d'ombres
+  const map = LyceeMap.build(THREE, scene, data, { outlines: false, shadows: false });
+  scene.updateMatrixWorld(true);
+
+  // Le GLTFExporter de r128 ne gère pas les InstancedMesh : on les fusionne en maillages simples.
+  const toReplace = [];
+  map.group.traverse(o => { if (o.isInstancedMesh) toReplace.push(o); });
+  for (const im of toReplace) {
+    const geos = [], m4 = new THREE.Matrix4(), c = new THREE.Color(), ic = im.instanceColor;
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m4);
+      if (Math.abs(m4.determinant()) < 1e-9) continue;          // instance cachée (échelle 0)
+      let g = im.geometry.clone(); g.applyMatrix4(m4);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      g = g.index ? g.toNonIndexed() : g;
+      if (ic) {                                                 // couleur par instance -> couleur de sommet
+        c.fromArray(ic.array, i * 3); const n = g.attributes.position.count, a = new Float32Array(n * 3);
+        for (let j = 0; j < n; j++) { a[j * 3] = c.r; a[j * 3 + 1] = c.g; a[j * 3 + 2] = c.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      }
+      geos.push(g);
+    }
+    if (!geos.length) { im.parent.remove(im); continue; }
+    const merged = THREE.BufferGeometryUtils.mergeBufferGeometries(geos, false);
+    let mat = im.material;
+    if (ic) { mat = mat.clone(); mat.vertexColors = true; }
+    const mesh = new THREE.Mesh(merged, mat); mesh.name = im.name || 'instances';
+    mesh.position.copy(im.position); mesh.quaternion.copy(im.quaternion); mesh.scale.copy(im.scale);
+    im.parent.add(mesh); im.parent.remove(im);
+  }
+  // matériaux toon -> standard (lus par Blender, Godot, Unity…)
+  const conv = new Map();
+  map.group.traverse(o => {
+    if (!o.isMesh) return;
+    const one = (m) => {
+      if (!conv.has(m)) {
+        const s = new THREE.MeshStandardMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, roughness: 0.9, metalness: 0, vertexColors: !!m.vertexColors,
+          transparent: !!m.transparent, opacity: m.opacity ?? 1, alphaTest: m.alphaTest || 0, side: m.side, emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveIntensity: m.emissiveIntensity ?? 1 });
+        s.name = m.name || '';
+        conv.set(m, s);
+      }
+      return conv.get(m);
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+  });
+  map.group.userData = { source: 'Lycée Blaise Pascal, Colmar — carte de jeu', units: 'mètres', axes: 'X est, Y haut, -Z nord', attribution: '© les contributeurs OpenStreetMap (ODbL), via Overture Maps' };
+
+  new THREE.GLTFExporter().parse(map.group, (glb) => {
+    const bytes = new Uint8Array(glb);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    window.__glb = btoa(bin);
+    document.getElementById('msg').textContent = 'Prêt : ' + (bytes.length / 1048576).toFixed(1) + ' Mo';
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })); a.download = 'lycee-blaise-pascal.glb'; a.textContent = 'Télécharger lycee-blaise-pascal.glb'; document.body.appendChild(a); } catch (_) {}
+  }, { binary: true, maxTextureSize: 512 });
+})().catch(e => { document.getElementById('msg').textContent = 'Erreur : ' + e.message; window.__glbError = e.message; });
+</script>
+</body>
+</html>
