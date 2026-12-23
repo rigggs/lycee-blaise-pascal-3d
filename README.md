@@ -13,7 +13,7 @@ Elle est pensée pour être **reprise dans un autre jeu**. La carte est un modul
 | `lycee.json` | Les données du plan, en mètres (bâtiments, rues, Muhlbach, parkings, pelouses, arbres…). |
 | `index.html` | Jeu de démo : personnage, caméra 3e personne, clavier, souris et tactile, mini-carte. |
 | `three.min.js` | Three.js r128, utilisé en secours si le CDN ne répond pas (même version que Blastouf). |
-| `lycee-blaise-pascal.glb` | La carte exportée en **GLB**, pour Blender, Unity, Godot… (sans contours encre). |
+| `lycee-blaise-pascal.glb` | La carte exportée en **GLB** (~22 Mo, optimisé), pour Blender, Unity, Godot… (sans contours encre). |
 | `tools/` | Scripts pour régénérer les données et le GLB. |
 
 Pour tester en local, servez le dossier en HTTP (le `fetch` de `lycee.json` ne marche pas en `file://`) :
@@ -122,6 +122,7 @@ On peut entrer dans cinq bâtiments :
   - le **retour plateaux** (tapis roulant vers la plonge) et des poubelles de tri ;
   - la salle et ses tables de 6. Sorties côté nord et côté est.
   Le plan du self se règle dans `interiors.pavillon.self` (positions dans le repère du bâtiment ; voir le début du bloc « self » dans `lycee-map.js`).
+- **Détails communs** : radiateur sous chaque fenêtre ; dans les salles de cours, vidéoprojecteur au plafond, écran déroulé au-dessus du tableau, horloge, poubelle et patères ; dans les couloirs des barres, extincteurs tous les ~22 m avec leur pictogramme, panneaux d'affichage et panneaux verts « SORTIE » lumineux devant chaque cage d'escalier.
 
 Le plan est décrit dans `lycee.json`, clé `interiors`.
 
@@ -219,7 +220,15 @@ Il faut Playwright et Chromium. Le script affiche `ok` ou `ÉCHEC` par trajet et
    node tools/export_glb.js http://localhost:8765/tools/export-glb.html lycee-blaise-pascal.glb
    ```
 
-   `tools/view-glb.html` recharge le GLB pour vérifier le résultat.
+   Puis allège-le (même aspect, ~77 Mo → ~22 Mo, il faut Node et un accès à npm) :
+
+   ```bash
+   bash tools/optimize_glb.sh
+   ```
+
+   Le GLB livré est déjà optimisé. Il utilise l'extension **KHR_mesh_quantization**, lue par three.js, Blender, Godot et Unity (glTFast).
+
+   `tools/view-glb.html` recharge le GLB pour vérifier le résultat (`?f=autre.glb` pour un autre fichier).
 
 ## Ce qui est vrai, ce qui est estimé
 

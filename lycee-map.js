@@ -714,6 +714,7 @@
         });
       }
     }
+    const matExit = toonMap(cvTex(64, 24, (g, w, h) => { g.fillStyle = '#18a05a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText('SORTIE ➜', w / 2, 17); }), { emissive: new THREE.Color('#18a05a'), emissiveIntensity: 0.6 });
     function intGroup(cur) {
       if (!INTG.has(cur)) { const grp = new THREE.Group(); grp.name = 'interieur ' + cur; group.add(grp); INTG.set(cur, { grp, cur }); }
       return INTG.get(cur).grp;
@@ -737,6 +738,12 @@
       const shelf = (a, b, len, along) => put(booksTex, a, b, 0.95, along ? len : 0.4, 1.9, along ? 0.4 : len);
       if (t === 'classe' || t === 'info' || t === 'labo' || t === 'techno') {
         board(); desk(-A / 2 + 1.5, B / 2 + 0.9, 1.5, 0.75); chair(-A / 2 + 2.05, B / 2 + 0.9, C.dark, false);
+        // vidéoprojecteur au plafond, écran déroulé au-dessus du tableau, horloge, poubelle, patères
+        put(C.white, -A / 2 + 3.6, B / 2, 2.72, 0.32, 0.13, 0.38); put(C.grey, -A / 2 + 3.6, B / 2, 2.95, 0.04, 0.34, 0.04, 0, 0);
+        put('#f2f2f6', -A / 2 + 0.13, B / 2, 2.55, 0.02, 0.5, Math.min(B - 1.6, 2.6), 0, 0); put(C.dark, -A / 2 + 0.15, B / 2, 2.82, 0.07, 0.07, Math.min(B - 1.4, 2.8), 0, 0);
+        put(C.white, A / 2 - 0.08, B / 2, 2.3, 0.04, 0.34, 0.34, 0, 0.02); put(C.dark, A / 2 - 0.1, B / 2, 2.3, 0.02, 0.2, 0.03, 0, 0);
+        put('#5b8bd9', -A / 2 + 0.45, 0.55, 0.2, 0.3, 0.4, 0.3, 0, 0.02, cyl);
+        if (A > 4) for (let k = 0; k < 5; k++) put(C.dark, A / 2 - 2.6 + k * 0.4, 0.14, 1.65, 0.06, 0.06, 0.12, 0, 0);
         if (t === 'classe') {
           let k = 0; for (let a = -A / 2 + 3.1; a < A / 2 - 0.8; a += 1.4) for (let b = 0.95; b < B - 0.8; b += 1.65, k++) { desk(a, b); chair(a + 0.45, b - 0.32, chairCols[k % 4]); chair(a + 0.45, b + 0.32, chairCols[(k + 1) % 4]); }
         } else if (t === 'info') {
@@ -960,6 +967,7 @@
             item(mat, geo || GEO.box, p[0], L + y, p[1], sx, sy, sz, ry0 + (rot || 0), line === undefined ? 0.03 : line);
           };
           furnish({ put, A, B, t: r.t, seed: k * 100 + r.i[0] + (r.side === 'N' ? 50 : 0) });
+          if (r.t !== 'wc' && r.t !== 'douches') for (let a = -A / 2 + 1.0; a < A / 2 - 0.9; a += 3.4) put('#f1eff6', a + 0.7, B - 0.17, 0.5, 1.2, 0.55, 0.09, 0, 0.02);
           for (let a = -A / 2 + 2; a < A / 2 - 1; a += 3.2) for (let b = 1.6; b < B - 0.8; b += 3) put(matLight, a, b, HH - 0.05, 1.2, 0.05, 0.3, 0, 0);
         }
         // grands halls du rez-de-chaussée
@@ -1033,6 +1041,15 @@
         const ceil = flatHoles(bandB.p, k + 1 < levels.length ? holes : [], k === 0 ? matSoffit : matCeil, topOf(k) - 0.03); camBlockers.push(ceil);
         const cc = bandCfg.corrCol && bandCfg.corrCol[k], cor = ribbon(offsetLine(bandCfg.axis, (c0 + c1) / 2), c1 - c0 - 0.1, cc ? corrMat(cc) : matCorr, L + 0.075); cor.receiveShadow = false;
         for (const s of along(offsetLine(bandCfg.axis, (c0 + c1) / 2), 4, 2)) if (pip(s.x, s.y, poly)) item(matLight, GEO.box, s.x, L + HH - 0.05, s.y, 0.35, 0.05, 1.3, Math.atan2(s.dy, s.dx), 0);
+        // extincteur rouge sur le mur du couloir tous les ~22 m, panneau d'affichage entre deux
+        for (const s of along(offsetLine(bandCfg.axis, c1 - 0.14), 22, 9)) if (pip(s.x, s.y, poly) && distPoly(s.x, s.y, poly) > 0.5) {
+          const ry = Math.atan2(s.dy, s.dx);
+          item(C.red, GEO.cyl, s.x, L + 0.75, s.y, 0.17, 0.55, 0.17, ry, 0.02); item(C.dark, GEO.box, s.x, L + 1.07, s.y, 0.08, 0.1, 0.08, ry, 0);
+          item('#ffffff', GEO.box, s.x, L + 1.45, s.y, 0.22, 0.22, 0.02, ry, 0);
+        }
+        for (const s of along(offsetLine(bandCfg.axis, c0 + 0.06), 22, 18)) if (pip(s.x, s.y, poly) && distPoly(s.x, s.y, poly) > 0.8) item(corkTex, GEO.box, s.x, L + 1.6, s.y, 1.6, 0.9, 0.04, Math.atan2(s.dy, s.dx), 0.02);
+        // panneaux « sortie de secours » verts lumineux, au plafond, à chaque cage d'escalier
+        for (const S of BL.stairs) { const p = S.P(S.len / 2, (c0 + c1) / 2); item(matExit, GEO.box, p[0], L + HH - 0.3, p[1], 0.05, 0.16, 0.42, Math.atan2(S.uy, S.ux), 0.02); }
       }
       // escaliers : deux volées par étage (aller côté couloir, retour côté façade) + palier
       CUR = id + ':s';

@@ -9,5 +9,5 @@ const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, in
 const s = new THREE.Scene(); s.background = new THREE.Color('#bfe9ff');
 s.add(new THREE.HemisphereLight('#ffffff', '#99aa88', 0.9)); const d = new THREE.DirectionalLight('#ffffff', 0.7); d.position.set(50, 80, 30); s.add(d);
 const c = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 2000); c.position.set(60, 230, 160); c.lookAt(0, 0, 0);
-new THREE.GLTFLoader().load('../lycee-blaise-pascal.glb', g => { s.add(g.scene); r.render(s, c); window.__ok = g.scene.children.length; }, undefined, e => { window.__err = String(e); });
+new THREE.GLTFLoader().load(new URLSearchParams(location.search).get('f') || '../lycee-blaise-pascal.glb', g => { s.add(g.scene); r.render(s, c); window.__ok = g.scene.children.length; }, undefined, e => { window.__err = String(e); });
 </script></body></html>
